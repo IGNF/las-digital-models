@@ -107,3 +107,11 @@ def test_main_without_intermediate_files(tmp_path, base_data_path, test_tile):
     assert not os.path.exists(output_dtm_dir)
     assert not os.path.exists(output_dsm_dir)
     assert os.path.exists(output_dhm_dir / test_tile.output_filename)
+
+
+def test_main_expected_output(tmp_path, base_data_path, test_tile):
+    pass
+
+
+def test_main_is_same_with_and_without_preprocessing(tmp_path, base_data_path, test_tile):
+    pass
