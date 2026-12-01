@@ -14,8 +14,3 @@ mark_points:
   keep_temporary_dims: false
   # reset tags at the beginning of the process
   reset_tags: false
-
-
-# Path to draft output dsm / dtm after preprocessing
-output_dsm: null
-output_dtm: null

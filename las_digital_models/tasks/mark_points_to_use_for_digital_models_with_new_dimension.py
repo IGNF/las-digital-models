@@ -376,8 +376,6 @@ def mark_points_to_use_for_digital_models_with_new_dimension(
     output_las,
     dsm_dimension,
     dtm_dimension,
-    output_dsm,
-    output_dtm,
     keep_temporary_dimensions=False,
     reset_tags=False,
 ):
@@ -385,24 +383,6 @@ def mark_points_to_use_for_digital_models_with_new_dimension(
         pipeline, temporary_dimensions = define_marking_pipeline(
             input_las, tmp_las.name, dsm_dimension, dtm_dimension, reset_tags
         )
-
-        if output_dtm:
-            pipeline |= pdal.Writer.gdal(
-                gdaldriver="GTiff",
-                output_type="max",
-                resolution=0.5,
-                filename=output_dtm,
-                where=f"{dtm_dimension}==1",
-            )
-
-        if output_dsm:
-            pipeline |= pdal.Writer.gdal(
-                gdaldriver="GTiff",
-                output_type="max",
-                resolution=0.5,
-                filename=output_dsm,
-                where=f"{dsm_dimension}==1",
-            )
 
         pipeline.execute()
 
@@ -421,8 +401,6 @@ def main(
     output_las,
     dsm_dimension,
     dtm_dimension,
-    output_dsm,
-    output_dtm,
     keep_temporary_dims=False,
     skip_buffer=False,
     buffer_width=25,
@@ -437,8 +415,6 @@ def main(
             output_las,
             dsm_dimension,
             dtm_dimension,
-            output_dsm,
-            output_dtm,
             keep_temporary_dims,
             reset_tags,
         )
@@ -452,8 +428,6 @@ def main(
             output_las,
             dsm_dimension,
             dtm_dimension,
-            output_dsm,
-            output_dtm,
             keep_temporary_dims,
             reset_tags,
         )

@@ -64,8 +64,6 @@ def preprocess_mnx(config: DictConfig):
             Path(config.io.preprocessed_las_dir) / config.io.input_filename,
             config.preprocess.mark_points.dsm_dimension,
             config.preprocess.mark_points.dtm_dimension,
-            config.preprocess.output_dsm,
-            config.preprocess.output_dtm,
             config.preprocess.mark_points.keep_temporary_dims,
             skip_buffer=not (bool(config.buffer.size)),
             buffer_width=config.buffer.size,

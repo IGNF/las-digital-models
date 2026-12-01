@@ -31,7 +31,10 @@ def test_mark_points_to_use_for_digital_models_with_new_dimension(default_input_
     dtm_dimension = "dtm_marker"
     with tempfile.NamedTemporaryFile(suffix="_mark_points_output.las", delete_on_close=False) as las_output:
         mark_points_to_use_for_digital_models_with_new_dimension(
-            default_input_las, las_output.name, dsm_dimension, dtm_dimension, "", ""
+            default_input_las,
+            las_output.name,
+            dsm_dimension,
+            dtm_dimension,
         )
         pipeline_input = pdal.Reader.las(default_input_las).pipeline()
         input_dimensions = set(pipeline_input.quickinfo["readers.las"]["dimensions"].split(", "))
@@ -56,8 +59,6 @@ def test_mark_points_to_use_for_digital_models_with_new_dimension_keep_dimension
             las_output.name,
             dsm_dimension,
             dtm_dimension,
-            "",
-            "",
             keep_temporary_dimensions=True,
         )
         pipeline_mtd = pdal.Reader.las(las_output.name).pipeline()
@@ -92,8 +93,6 @@ def test_main_no_buffer(default_input_las):
             las_output.name,
             dsm_dimension,
             dtm_dimension,
-            "",
-            "",
             keep_temporary_dims=False,
             skip_buffer=True,
         )
@@ -120,8 +119,6 @@ def test_main_with_buffer(base_data_path):
             las_output.name,
             dsm_dimension,
             dtm_dimension,
-            "",
-            "",
             keep_temporary_dims=False,
             skip_buffer=False,
             buffer_width=10,
@@ -176,8 +173,6 @@ def test_algo_mark_points_for_dm_with_reference(base_data_path, tmp_path, crop):
             las_output.name,
             dsm_dimension,
             dtm_dimension,
-            "",
-            "",
             keep_temporary_dims=False,
             skip_buffer=True,
         )
@@ -242,8 +237,6 @@ def test_reset_tags(default_input_las, tmp_path):
         las_step1,
         dsm_dimension,
         dtm_dimension,
-        "",
-        "",
         skip_buffer=True,
     )
 
@@ -275,8 +268,6 @@ def test_reset_tags(default_input_las, tmp_path):
         las_step3,
         dsm_dimension,
         dtm_dimension,
-        output_dsm="",
-        output_dtm="",
         reset_tags=True,
         skip_buffer=True,
     )
