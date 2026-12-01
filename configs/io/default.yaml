@@ -6,10 +6,14 @@ input_filename: filename.las
 # Shapefile used to burn no-data value (inside its polygons)
 no_data_mask_shapefile: null  # /path/to/mask.shp
 
+# GeoJson used to add constraint lines as virtual points during pre-processing
+constraint_lines_geometry: null
+
 # Spatial reference to use to override the one from input las.
 spatial_reference: EPSG:2154
 
 output_dir: /path/to/output/folder  # Directory folder for saving the outputs
+preprocessed_las_dir: /path/to/output/folder
 
 # To be used only when using dhm_one_tile directly (standalone mode) to run
 # DHM from any input DTM and DSM

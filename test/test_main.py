@@ -149,27 +149,26 @@ def test_main_is_same_with_and_without_preprocessing(tmp_path, base_data_path, t
 
     # First run preprocessing + interpolation as separate steps
     # Requires running preprocessing on neighbors too
-    for input_file in [test_tile.input_filename] + test_tile.neighbors:
-        preprocess_mnx(
-            input_las=test_tile.input_dir / input_file,
-            input_geometry=None,
-            spacing=0,
-            altitude_column=None,
-            output_las=output_preprocessing / input_file,
-            dsm_dimension="dsm_marker",
-            dtm_dimension="dtm_marker",
-            output_dsm="",
-            output_dtm="",
-            keep_temporary_dims=False,
-            skip_buffer=False,
-            buffer_width=25,
-            spatial_ref="EPSG:2154",
-            virtual_points_classes=66,
-            tile_width=test_tile.tile_width,
-            tile_coord_scale=test_tile.tile_coord_scale,
-        )
-
     with initialize(version_base="1.2", config_path="../configs"):
+        for input_file in [test_tile.input_filename] + test_tile.neighbors:
+            cfg = compose(
+                config_name="config",
+                overrides=[
+                    f"io.input_filename={input_file}",
+                    f"io.input_dir={test_tile.input_dir}",
+                    "io.constraint_lines_geometry=''",
+                    f"io.preprocessed_las_dir={output_preprocessing}",
+                    f"tile_geometry.tile_coord_scale={test_tile.tile_coord_scale}",
+                    f"tile_geometry.tile_width={test_tile.tile_width}",
+                    "buffer.size=25",
+                    "preprocess.constraint_lines.altitude_column=''",
+                    f"preprocess.constraint_lines.spacing={0}",
+                    "preprocess.mark_points.dtm_dimension=dtm_marker",
+                    "preprocess.mark_points.dsm_dimension=dsm_marker",
+                ],
+            )
+            preprocess_mnx(cfg)
+
         cfg = compose(
             config_name="config",
             overrides=[

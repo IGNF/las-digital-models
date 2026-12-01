@@ -1,8 +1,10 @@
 import tempfile
+from pathlib import Path
 
 import numpy as np
 import pdal
 import pytest
+from hydra import compose, initialize
 from pdaltools.las_info import las_info_metadata
 
 from las_digital_models.preprocess_las_for_dxm import preprocess_mnx
@@ -81,42 +83,41 @@ def test_preprocess_mnx(ini_las, ini_geojson, spacing, altitude_column, skip_buf
 
     metadata_input = las_info_metadata(ini_las)
     input_dimensions = metadata_input["dimensions"]
+    input_filename = Path(ini_las).name
+    with tempfile.TemporaryDirectory(suffix="_preprocessed_output") as las_output_dir:
+        with initialize(version_base="1.2", config_path="../configs"):
+            cfg = compose(
+                config_name="config",
+                overrides=[
+                    f"io.input_filename={input_filename}",
+                    f"io.input_dir={Path(ini_las).parent}",
+                    f"io.constraint_lines_geometry={ini_geojson}",
+                    f"io.preprocessed_las_dir={las_output_dir}",
+                    "tile_geometry.tile_coord_scale=10",
+                    "tile_geometry.tile_width=50",
+                    f"buffer.size={0 if skip_buffer else 25}",
+                    f"preprocess.constraint_lines.altitude_column={altitude_column}",
+                    f"preprocess.constraint_lines.spacing={spacing}",
+                    f"preprocess.mark_points.dtm_dimension={dtm_dimension}",
+                    f"preprocess.mark_points.dsm_dimension={dsm_dimension}",
+                ],
+            )
+            preprocess_mnx(cfg)
+            las_output_path = Path(las_output_dir) / input_filename
 
-    with tempfile.NamedTemporaryFile(suffix="_preprocessed_output.laz", delete_on_close=False) as las_output:
-        print(las_output.name)
-
-        preprocess_mnx(
-            input_las=ini_las,
-            input_geometry=ini_geojson,
-            spacing=spacing,
-            altitude_column=altitude_column,
-            output_las=las_output.name,
-            dsm_dimension=dsm_dimension,
-            dtm_dimension=dtm_dimension,
-            output_dsm="",
-            output_dtm="",
-            keep_temporary_dims=False,
-            skip_buffer=skip_buffer,
-            buffer_width=0,
-            spatial_ref="EPSG:2154",
-            virtual_points_classes=66,
-            tile_width=50,
-            tile_coord_scale=10,
-        )
-
-        metadata_output = las_info_metadata(las_output.name)
+        metadata_output = las_info_metadata(las_output_path)
         output_dimensions = metadata_output["dimensions"]
 
         # preprocess_mnx shoud preserve all dimensions from the input file
         assert input_dimensions in output_dimensions
 
-        pipeline_mtd = pdal.Reader.las(las_output.name).pipeline()
+        pipeline_mtd = pdal.Reader.las(las_output_path).pipeline()
         metadata = pipeline_mtd.quickinfo["readers.las"]["dimensions"]
         assert dsm_dimension in metadata, "DSM marker dimension not found"
         assert dtm_dimension in metadata, "DTM marker dimension not found"
 
         # pipeline.quickinfo done before need that we re create the pipeline
-        pipeline_output = pdal.Reader.las(las_output.name).pipeline()
+        pipeline_output = pdal.Reader.las(las_output_path).pipeline()
         pipeline_output.execute()
         arr = pipeline_output.arrays[0]
 
@@ -153,22 +154,22 @@ def test_preprocess_mnx_fail(ini_las, ini_geojson, skip_buffer, error_type):
     dtm_dimension = "dtm_marker"
 
     with pytest.raises(error_type):
-        with tempfile.NamedTemporaryFile(suffix="_preprocessed_output.laz", delete_on_close=False) as las_output:
-            preprocess_mnx(
-                input_las=ini_las,
-                input_geometry=ini_geojson,
-                spacing=0,
-                altitude_column="",
-                output_las=las_output.name,
-                dsm_dimension=dsm_dimension,
-                dtm_dimension=dtm_dimension,
-                output_dsm="",
-                output_dtm="",
-                keep_temporary_dims=False,
-                skip_buffer=skip_buffer,
-                buffer_width=0,
-                spatial_ref="EPSG:2154",
-                virtual_points_classes=66,
-                tile_width=50,
-                tile_coord_scale=10,
-            )
+        with tempfile.TemporaryDirectory(suffix="_preprocessed_output.laz") as las_output_dir:
+            with initialize(version_base="1.2", config_path="../configs"):
+                cfg = compose(
+                    config_name="config",
+                    overrides=[
+                        f"io.input_filename={Path(ini_las).name}",
+                        f"io.input_dir={Path(ini_las).parent}",
+                        f"io.constraint_lines_geometry={ini_geojson}",
+                        f"io.preprocessed_las_dir={las_output_dir}",
+                        "tile_geometry.tile_coord_scale=10",
+                        "tile_geometry.tile_width=50",
+                        f"buffer.size={0 if skip_buffer else 25}",
+                        "preprocess.constraint_lines.altitude_column=''",
+                        "preprocess.constraint_lines.spacing=0",
+                        f"preprocess.mark_points.dtm_dimension={dtm_dimension}",
+                        f"preprocess.mark_points.dsm_dimension={dsm_dimension}",
+                    ],
+                )
+                preprocess_mnx(cfg)
