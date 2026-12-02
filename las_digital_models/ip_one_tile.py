@@ -5,6 +5,7 @@ method that was used.
 
 import logging
 import os
+import shutil
 import tempfile
 from typing import List, Tuple
 
@@ -44,26 +45,11 @@ def run_ip_on_tile(
     input_path = os.path.join(input_dir, input_filename)
     os.makedirs(output_dir, exist_ok=True)
 
-    if no_data_mask_shapefile:
-        with tempfile.NamedTemporaryFile(suffix=".tif", prefix=f"{geotiff_stem}_raw") as tmp_geotiff:
-            # process interpolation
-            interpolate(
-                input_path,
-                tmp_geotiff.name,
-                origin,
-                pixel_size,
-                tile_width,
-                spatial_reference,
-                no_data_value,
-                filter_dimension,
-                filter_keep_values,
-            )
-            mask_with_no_data_shapefile(no_data_mask_shapefile, tmp_geotiff.name, geotiff_path, no_data_value)
-
-    else:
+    with tempfile.NamedTemporaryFile(suffix=".tif", prefix=f"{geotiff_stem}_raw") as tmp_geotiff:
+        # process interpolation
         interpolate(
             input_path,
-            geotiff_path,
+            tmp_geotiff.name,
             origin,
             pixel_size,
             tile_width,
@@ -72,6 +58,11 @@ def run_ip_on_tile(
             filter_dimension,
             filter_keep_values,
         )
+        if no_data_mask_shapefile:
+            mask_with_no_data_shapefile(no_data_mask_shapefile, tmp_geotiff.name, geotiff_path, no_data_value)
+
+        else:
+            shutil.copy(tmp_geotiff.name, geotiff_path)
 
 
 @hydra.main(config_path="../configs/", config_name="config.yaml", version_base="1.2")
