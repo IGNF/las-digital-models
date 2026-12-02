@@ -65,7 +65,6 @@ def preprocess_mnx(config: DictConfig):
             config.preprocess.mark_points.dsm_dimension,
             config.preprocess.mark_points.dtm_dimension,
             config.preprocess.mark_points.keep_temporary_dims,
-            skip_buffer=not (bool(config.buffer.size)),
             buffer_width=config.buffer.size,
             spatial_ref=config.io.spatial_reference,
             tile_width=config.tile_geometry.tile_width,

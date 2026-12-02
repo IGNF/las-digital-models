@@ -94,7 +94,7 @@ def test_main_no_buffer(default_input_las):
             dsm_dimension,
             dtm_dimension,
             keep_temporary_dims=False,
-            skip_buffer=True,
+            buffer_width=0,
         )
 
         pipeline_mtd = pdal.Reader.las(filename=las_output.name).pipeline()
@@ -120,7 +120,6 @@ def test_main_with_buffer(base_data_path):
             dsm_dimension,
             dtm_dimension,
             keep_temporary_dims=False,
-            skip_buffer=False,
             buffer_width=10,
             tile_width=50,
             tile_coord_scale=10,
@@ -174,7 +173,7 @@ def test_algo_mark_points_for_dm_with_reference(base_data_path, tmp_path, crop):
             dsm_dimension,
             dtm_dimension,
             keep_temporary_dims=False,
-            skip_buffer=True,
+            buffer_width=0,
         )
 
         def sort_points(points):
@@ -237,7 +236,7 @@ def test_reset_tags(default_input_las, tmp_path):
         las_step1,
         dsm_dimension,
         dtm_dimension,
-        skip_buffer=True,
+        buffer_width=0,
     )
 
     # check count of points with dsm_marker==0 or dtm_marker==0
@@ -269,7 +268,7 @@ def test_reset_tags(default_input_las, tmp_path):
         dsm_dimension,
         dtm_dimension,
         reset_tags=True,
-        skip_buffer=True,
+        buffer_width=0,
     )
 
     pipeline = pdal.Pipeline() | pdal.Reader.las(las_step3)

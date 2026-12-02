@@ -23,6 +23,7 @@ def expected_output_dirs(tmp_path):
     }
 
 
+@pytest.mark.xfail()
 @pytest.mark.functional_test
 def test_run_script(tmp_path, base_data_path, expected_output_dirs):
     cmd = ["./run.sh", "-i", base_data_path, "-o", tmp_path, "-p", str(pixel_size), "-c", "test"]

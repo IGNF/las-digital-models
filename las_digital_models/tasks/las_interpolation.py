@@ -49,11 +49,43 @@ def interpolate(
 
     # Read with pdal
     pipeline = pdal.Reader.las(filename=input_file, override_srs=spatial_ref, nosrs=True)
-    if filter_dimension and filter_values:
-        pipeline |= pdal.Filter.range(limits=",".join(f"{filter_dimension}[{v}:{v}]" for v in filter_values))
 
+    pipeline = add_digital_model_generation_to_pdal_pipeline(
+        pipeline,
+        output_file,
+        tile_origin,
+        pixel_size,
+        tile_width,
+        no_data_value,
+        filter_dimension,
+        filter_values,
+        nb_pixels,
+    )
+
+    pipeline.execute()
+
+
+def add_digital_model_generation_to_pdal_pipeline(
+    pipeline,
+    output_file,
+    tile_origin,
+    pixel_size,
+    tile_width,
+    no_data_value,
+    filter_dimension,
+    filter_values,
+    nb_pixels,
+    input_tag="",
+):
+    delaunay_parameters = {}
     # Add interpolation method to the pdal pipeline
-    pipeline |= pdal.Filter.delaunay()
+    if filter_dimension and filter_values:
+        conditional_expression = " || ".join([f"{filter_dimension}=={fv}" for fv in filter_values])
+        delaunay_parameters["where"] = conditional_expression
+    if input_tag:
+        delaunay_parameters["inputs"] = [input_tag]
+
+    pipeline |= pdal.Filter.delaunay(**delaunay_parameters)
 
     pipeline |= pdal.Filter.faceraster(
         resolution=str(pixel_size),
@@ -63,5 +95,4 @@ def interpolate(
         height=str(nb_pixels[1]),
     )
     pipeline |= pdal.Writer.raster(gdaldriver="GTiff", nodata=no_data_value, data_type="float32", filename=output_file)
-
-    pipeline.execute()
+    return pipeline

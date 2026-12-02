@@ -35,8 +35,6 @@ def parse_args(argv=None):
         default="dtm_marker",
         help="Dimension name for the output DTM marker",
     )
-    parser.add_argument("--output_dsm", "-s", type=str, required=False, default="", help="Output dsm tiff file")
-    parser.add_argument("--output_dtm", "-t", type=str, required=False, default="", help="Output dtm tiff file")
     parser.add_argument(
         "--keep_temporary_dims",
         "-k",
@@ -44,15 +42,10 @@ def parse_args(argv=None):
         help="If set, do not delete temporary dimensions",
     )
     parser.add_argument(
-        "--skip_buffer",
-        action="store_true",
-        help="If set, skip adding a buffer from the neighbor tiles based on their name",
-    )
-    parser.add_argument(
         "--buffer_width",
         type=float,
         default=25,
-        help="width of the border to add to the tile (in meters)",
+        help="width of the border to add to the tile (in meters). Skip buffer if buffer_width == 0",
     )
     parser.add_argument(
         "--spatial_ref",
@@ -402,14 +395,13 @@ def main(
     dsm_dimension,
     dtm_dimension,
     keep_temporary_dims=False,
-    skip_buffer=False,
     buffer_width=25,
     spatial_ref="EPSG:2154",
     tile_width=1000,
     tile_coord_scale=1000,
     reset_tags=False,
 ):
-    if skip_buffer:
+    if not buffer_width:
         mark_points_to_use_for_digital_models_with_new_dimension(
             input_las,
             output_las,
