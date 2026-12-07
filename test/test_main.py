@@ -28,10 +28,10 @@ def test_main_intermediate_files(tmp_path, base_data_path, test_tile):
     in_mins, in_maxs = get_2d_bounding_box(test_tile.input_path)
     buffer_size = 10
     output_dir = tmp_path / "main_intermediate_files"
-    output_buffer_dir = output_dir / "buffer"
     output_dtm_dir = output_dir / "DTM"
     output_dsm_dir = output_dir / "DSM"
     output_dhm_dir = output_dir / "DHM"
+    output_las_dir = output_dir / "las"
 
     with initialize(version_base="1.2", config_path="../configs"):
         # config is relative to a module
@@ -44,18 +44,17 @@ def test_main_intermediate_files(tmp_path, base_data_path, test_tile):
                 f"tile_geometry.tile_coord_scale={test_tile.tile_coord_scale}",
                 f"tile_geometry.tile_width={test_tile.tile_width}",
                 f"buffer.size={buffer_size}",
-                "buffer.output_subdir='buffer'",
+                f"io.preprocessed_las_dir={output_las_dir}",
             ],
         )
         main_las_digital_models(cfg)
 
-    # Check buffer files are correct
-    output_buffer_path = output_buffer_dir / test_tile.input_filename
-    assert os.path.isfile(output_buffer_path)
-    out_mins, out_maxs = get_2d_bounding_box(output_buffer_path)
-    assert np.all(out_mins == in_mins - buffer_size)
-    assert np.all(out_maxs[0] == in_maxs[0] + buffer_size)
-    assert out_maxs[1] == in_maxs[1]  # neighbor file does not exist
+    # Check out files have the same size as input
+    output_las_path = output_las_dir / test_tile.input_filename
+    assert os.path.isfile(output_las_path)
+    out_mins, out_maxs = get_2d_bounding_box(output_las_path)
+    assert np.all(out_mins == in_mins)
+    assert np.all(out_maxs == in_maxs)
 
     # Check output tif files are correct
     output_dtm_path = output_dtm_dir / test_tile.output_filename
@@ -99,6 +98,7 @@ def test_main_without_intermediate_files(tmp_path, base_data_path, test_tile):
                 "tasks.dtm=false",
                 "tasks.dsm=false",
                 "tasks.dhm=true",
+                "io.preprocessed_las_dir=''",
             ],
         )
         main_las_digital_models(cfg)
@@ -129,6 +129,7 @@ def test_main_expected_output(tmp_path, base_data_path, test_tile):
                 "tasks.dsm=true",
                 "tasks.dhm=true",
                 "tile_geometry.pixel_size=0.5",
+                "io.preprocessed_las_dir=''",
             ],
         )
         main_las_digital_models(cfg)
@@ -181,6 +182,7 @@ def test_main_is_same_with_and_without_preprocessing(tmp_path, base_data_path, t
                 "tasks.dsm=true",
                 "tasks.dhm=true",
                 "tile_geometry.pixel_size=0.5",
+                "io.preprocessed_las_dir=''",
             ],
         )
         main_las_digital_models(cfg)
@@ -202,6 +204,7 @@ def test_main_is_same_with_and_without_preprocessing(tmp_path, base_data_path, t
                 "tasks.dsm=true",
                 "tasks.dhm=true",
                 "tile_geometry.pixel_size=0.5",
+                "io.preprocessed_las_dir=''",
             ],
         )
         main_las_digital_models(cfg)

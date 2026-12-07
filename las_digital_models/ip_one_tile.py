@@ -6,6 +6,7 @@ method that was used.
 import logging
 import os
 import tempfile
+from pathlib import Path
 from typing import List, Tuple
 
 import hydra
@@ -23,6 +24,7 @@ def run_ip_on_tile(
     input_dir: str,
     input_filename: str,
     output_dir: str,
+    output_filename: str,
     origin: Tuple[int, int],
     pixel_size: float,
     tile_width: int,
@@ -34,18 +36,12 @@ def run_ip_on_tile(
 ):
     """Run interpolation on single tile with geometry masking in case a mask is provided"""
 
-    # Generate output filenames
-    tilename, _ = os.path.splitext(input_filename)
-    _size = commons.give_name_resolution_raster(pixel_size)
-    geotiff_stem = f"{tilename}{_size}"
-    geotiff_filename = f"{geotiff_stem}.tif"
-    geotiff_path = os.path.join(output_dir, geotiff_filename)
-
     input_path = os.path.join(input_dir, input_filename)
-    os.makedirs(output_dir, exist_ok=True)
+    output_path = os.path.join(output_dir, output_filename)
+    output_stem, _ = os.path.splitext(output_filename)
 
     if no_data_mask_shapefile:
-        with tempfile.NamedTemporaryFile(suffix=".tif", prefix=f"{geotiff_stem}_raw") as tmp_geotiff:
+        with tempfile.NamedTemporaryFile(suffix=".tif", prefix=f"{Path(output_stem).stem}_raw") as tmp_geotiff:
             # process interpolation
             interpolate(
                 input_path,
@@ -58,12 +54,12 @@ def run_ip_on_tile(
                 filter_dimension,
                 filter_keep_values,
             )
-            mask_with_no_data_shapefile(no_data_mask_shapefile, tmp_geotiff.name, geotiff_path, no_data_value)
+            mask_with_no_data_shapefile(no_data_mask_shapefile, tmp_geotiff.name, output_path, no_data_value)
 
     else:
         interpolate(
             input_path,
-            geotiff_path,
+            output_path,
             origin,
             pixel_size,
             tile_width,
@@ -72,6 +68,14 @@ def run_ip_on_tile(
             filter_dimension,
             filter_keep_values,
         )
+
+
+def generate_output_filename(input_filename, pixel_size):
+    tilename, _ = os.path.splitext(input_filename)
+    _size = commons.give_name_resolution_raster(pixel_size)
+    geotiff_stem = f"{tilename}{_size}"
+    geotiff_filename = f"{geotiff_stem}.tif"
+    return geotiff_filename
 
 
 @hydra.main(config_path="../configs/", config_name="config.yaml", version_base="1.2")
@@ -92,6 +96,7 @@ def main(config: DictConfig):
         input_filename=config.io.input_filename,
         origin=origin,
         output_dir=config.io.output_dir,
+        output_filename=generate_output_filename(config.io.input_filename, config.tile_geometry.pixel_size),
         pixel_size=config.tile_geometry.pixel_size,
         tile_width=config.tile_geometry.tile_width,
         spatial_reference=config.io.spatial_reference,

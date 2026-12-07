@@ -2,16 +2,17 @@
 
 import logging as log
 import os
+import shutil
 import tempfile
 from pathlib import Path
 
 import hydra
 from omegaconf import DictConfig
-from pdaltools.las_add_buffer import create_las_with_buffer
+from pdaltools.las_add_buffer import run_on_buffered_las
 from pdaltools.las_info import get_tile_origin_using_header_info
 
 from las_digital_models.dhm_one_tile import run_dhm_on_tile
-from las_digital_models.ip_one_tile import run_ip_on_tile
+from las_digital_models.ip_one_tile import generate_output_filename, run_ip_on_tile
 
 
 @hydra.main(config_path="../configs/", config_name="config.yaml", version_base="1.2")
@@ -50,77 +51,39 @@ def main_las_digital_models(config: DictConfig):
 
     os.makedirs(out_dir, exist_ok=True)
 
-    with (
-        tempfile.TemporaryDirectory(prefix="tmp_buffer", dir=".") as tmpdir_buffer,
-        tempfile.TemporaryDirectory(prefix="tmp_dtm", dir=".") as tmpdir_dtm,
-        tempfile.TemporaryDirectory(prefix="tmp_dsm", dir=".") as tmpdir_dsm,
-    ):
+    with tempfile.TemporaryDirectory(prefix="tmp_digital_models", dir=".") as tmpdir:
+        temporary_dir = Path(tmpdir)
         # Get pointcloud origin from the las file metadata
         tile_origin = get_tile_origin_using_header_info(
             in_dir / initial_las_filename, tile_width=config.tile_geometry.tile_width
         )
-        # Buffer
-        if config.buffer.size:
-            log.info(f"Create buffered las file with buffer = {config.buffer.size}")
-            if config.buffer.output_subdir:
-                buffer_output_dir = Path(out_dir) / config.buffer.output_subdir
-            else:
-                buffer_output_dir = Path(tmpdir_buffer)
-            buffer_output_dir.mkdir(parents=True, exist_ok=True)
 
-            epsg = config.io.spatial_reference
-            create_las_with_buffer(
-                input_dir=str(in_dir),
-                tile_filename=str(in_dir / initial_las_filename),
-                output_filename=str(buffer_output_dir / initial_las_filename),
-                buffer_width=config.buffer.size,
-                spatial_ref=f"EPSG:{epsg}" if str(epsg).isdigit() else epsg,
-                tile_width=config.tile_geometry.tile_width,
-                tile_coord_scale=config.tile_geometry.tile_coord_scale,
-            )
-        else:
-            log.info("Skip las buffer creation")
-            buffer_output_dir = in_dir
+        preprocessed_las_dir = (
+            Path(config.io.preprocessed_las_dir) if config.io.preprocessed_las_dir else temporary_dir / "las"
+        )
+        preprocessed_las_dir.mkdir()
 
-        # Compute DTM
         if config.tasks.dtm or config.tasks.dhm:
-            log.info("Create DTM")
             dtm_output_dir = (
-                os.path.join(out_dir, config.interpolation.dtm.output_subfolder) if config.tasks.dtm else tmpdir_dtm
+                out_dir / config.interpolation.dtm.output_subfolder if config.tasks.dtm else temporary_dir / "dtm"
             )
-            run_ip_on_tile(
-                input_dir=buffer_output_dir,
-                input_filename=initial_las_filename,
-                origin=tile_origin,
-                output_dir=dtm_output_dir,
-                pixel_size=config.tile_geometry.pixel_size,
-                tile_width=config.tile_geometry.tile_width,
-                spatial_reference=config.io.spatial_reference,
-                no_data_value=config.tile_geometry.no_data_value,
-                no_data_mask_shapefile=config.io.no_data_mask_shapefile,
-                filter_dimension=config.interpolation.dtm.filter.dimension,
-                filter_keep_values=config.interpolation.dtm.filter.keep_values,
-            )
+            dtm_output_dir.mkdir(exist_ok=True)
 
-        # Compute DSM
         if config.tasks.dsm or config.tasks.dhm:
             log.info("Create DSM")
             dsm_output_dir = (
-                os.path.join(out_dir, config.interpolation.dsm.output_subfolder) if config.tasks.dsm else tmpdir_dsm
+                out_dir / config.interpolation.dsm.output_subfolder if config.tasks.dsm else temporary_dir / "dsm"
             )
-            run_ip_on_tile(
-                input_dir=buffer_output_dir,
-                input_filename=initial_las_filename,
-                origin=tile_origin,
-                output_dir=dsm_output_dir,
-                pixel_size=config.tile_geometry.pixel_size,
-                tile_width=config.tile_geometry.tile_width,
-                spatial_reference=config.io.spatial_reference,
-                no_data_value=config.tile_geometry.no_data_value,
-                no_data_mask_shapefile=config.io.no_data_mask_shapefile,
-                filter_dimension=config.interpolation.dsm.filter.dimension,
-                filter_keep_values=config.interpolation.dsm.filter.keep_values,
-            )
+            dsm_output_dir.mkdir(exist_ok=True)
+
+        compute_digital_models_with_potential_buffer(
+            in_dir / initial_las_filename,
+            preprocessed_las_dir / initial_las_filename,
+            config,
+            dtm_output_dir,
+            dsm_output_dir,
+            tile_origin,
+        )
 
         # Compute DHM
         if config.tasks.dhm:
@@ -134,6 +97,68 @@ def main_las_digital_models(config: DictConfig):
                 pixel_size=config.tile_geometry.pixel_size,
                 no_data_value=config.tile_geometry.no_data_value,
             )
+
+
+def compute_digital_models_with_potential_buffer(
+    input_las, output_las, config, dtm_output_dir, dsm_output_dir, tile_origin
+):
+    output_filename = generate_output_filename(input_las.name, config.tile_geometry.pixel_size)
+
+    def generate(input_las, output_las):
+        return compute_digital_models(
+            input_las, output_las, config, dtm_output_dir, dsm_output_dir, output_filename, tile_origin
+        )
+
+    if config.buffer.size:
+        generate = run_on_buffered_las(
+            config.buffer.size,
+            config.io.spatial_reference,
+            config.tile_geometry.tile_width,
+            config.tile_geometry.tile_coord_scale,
+        )(generate)
+    return generate(input_las, output_las)
+
+
+def compute_digital_models(
+    input_las, output_las, config, dtm_output_dir, dsm_output_dir, output_filename, tile_origin
+):
+    # Compute DTM
+    if dtm_output_dir:
+        log.info("Create DTM")
+        run_ip_on_tile(
+            input_dir=Path(input_las).parent,
+            input_filename=Path(input_las).name,
+            origin=tile_origin,
+            output_dir=dtm_output_dir,
+            output_filename=output_filename,
+            pixel_size=config.tile_geometry.pixel_size,
+            tile_width=config.tile_geometry.tile_width,
+            spatial_reference=config.io.spatial_reference,
+            no_data_value=config.tile_geometry.no_data_value,
+            no_data_mask_shapefile=config.io.no_data_mask_shapefile,
+            filter_dimension=config.interpolation.dtm.filter.dimension,
+            filter_keep_values=config.interpolation.dtm.filter.keep_values,
+        )
+
+        # Compute DSM
+    if dsm_output_dir:
+        log.info("Create DSM")
+        run_ip_on_tile(
+            input_dir=Path(input_las).parent,
+            input_filename=Path(input_las).name,
+            origin=tile_origin,
+            output_dir=dsm_output_dir,
+            output_filename=output_filename,
+            pixel_size=config.tile_geometry.pixel_size,
+            tile_width=config.tile_geometry.tile_width,
+            spatial_reference=config.io.spatial_reference,
+            no_data_value=config.tile_geometry.no_data_value,
+            no_data_mask_shapefile=config.io.no_data_mask_shapefile,
+            filter_dimension=config.interpolation.dsm.filter.dimension,
+            filter_keep_values=config.interpolation.dsm.filter.keep_values,
+        )
+
+        shutil.copy2(input_las, output_las)
 
 
 if __name__ == "__main__":

@@ -59,3 +59,18 @@ def test_interpolate(tmp_path, filter_dimension, filter_values, output_filename,
     assert ru.allclose_mm(raster_bounds, test_tile.expected_raster_bounds)
 
     assert ru.tif_values_all_close(output_file, test_tile.expected_interpolation(ground_truth_file_suffix))
+
+
+def test_interpolate_without_matching_points(tmp_path, test_tile):
+    with pytest.raises(RuntimeError, match="Mesh .* does not exist"):
+        interpolate(
+            test_tile.input_path,
+            tmp_path / "interpolate_no_matches.tif",
+            tile_origin=test_tile.origin,
+            pixel_size=0.5,
+            tile_width=50,
+            spatial_ref="EPSG:2154",
+            no_data_value=-9999,
+            filter_dimension="Classification",
+            filter_values=[255],
+        )
