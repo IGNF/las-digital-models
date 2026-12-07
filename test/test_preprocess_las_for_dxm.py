@@ -173,3 +173,51 @@ def test_preprocess_mnx_fail(ini_las, ini_geojson, skip_buffer, error_type):
                     ],
                 )
                 preprocess_mnx(cfg)
+
+
+def test_preprocess_mnx_no_marking(test_tile):
+    dsm_dimension = "dsm_marker"
+    dtm_dimension = "dtm_marker"
+
+    metadata_input = las_info_metadata(test_tile.input_path)
+    geojson_path = "test/data/constraint_lines/points_3d/Points_virtuels_77055_627760.geojson"
+    altitude_column = "RecupZ"
+    nb_points_added = 3
+
+    input_dimensions = metadata_input["dimensions"]
+    with tempfile.TemporaryDirectory(suffix="_preprocessed_output") as las_output_dir:
+        with initialize(version_base="1.2", config_path="../configs"):
+            cfg = compose(
+                config_name="config",
+                overrides=[
+                    f"io.input_filename={test_tile.input_filename}",
+                    f"io.input_dir={test_tile.input_dir}",
+                    f"io.constraint_lines_geometry={geojson_path}",
+                    f"io.preprocessed_las_dir={las_output_dir}",
+                    "tile_geometry.tile_coord_scale=10",
+                    "tile_geometry.tile_width=50",
+                    "buffer.size=25",
+                    f"preprocess.constraint_lines.altitude_column={altitude_column}",
+                    f"preprocess.mark_points.dtm_dimension={dtm_dimension}",
+                    f"preprocess.mark_points.dsm_dimension={dsm_dimension}",
+                    "preprocess.mark_points.apply=false",
+                ],
+            )
+            preprocess_mnx(cfg)
+            las_output_path = Path(las_output_dir) / test_tile.input_filename
+
+        metadata_output = las_info_metadata(las_output_path)
+        output_dimensions = metadata_output["dimensions"]
+
+        # preprocess_mnx shoud preserve all dimensions from the input file but not create markers
+        assert input_dimensions == output_dimensions
+
+        # constraint lines points should still be added
+        pipeline_output = pdal.Reader.las(las_output_path).pipeline()
+        pipeline_output.execute()
+        arr = pipeline_output.arrays[0]
+
+        classif_values, counts = np.unique(arr["Classification"], return_counts=True)
+        count_66 = counts[classif_values == 66] if 66 in classif_values else 0
+        print("COUNTS", classif_values, counts)
+        assert count_66 == nb_points_added, f"Expected {nb_points_added} points added with class 66, got {count_66}"

@@ -1,3 +1,4 @@
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -59,19 +60,22 @@ def preprocess_mnx(config: DictConfig):
             print("No GeoJSON input provided. Skip adding points.")
             mark_points_input_path = input_las
 
-        mark_points_to_use_for_digital_models_with_new_dimension.main(
-            mark_points_input_path,
-            Path(config.io.preprocessed_las_dir) / config.io.input_filename,
-            config.preprocess.mark_points.dsm_dimension,
-            config.preprocess.mark_points.dtm_dimension,
-            config.preprocess.mark_points.keep_temporary_dims,
-            skip_buffer=not (bool(config.buffer.size)),
-            buffer_width=config.buffer.size,
-            spatial_ref=config.io.spatial_reference,
-            tile_width=config.tile_geometry.tile_width,
-            tile_coord_scale=config.tile_geometry.tile_coord_scale,
-            reset_tags=config.preprocess.mark_points.reset_tags,
-        )
+        if config.preprocess.mark_points.apply:
+            mark_points_to_use_for_digital_models_with_new_dimension.main(
+                mark_points_input_path,
+                Path(config.io.preprocessed_las_dir) / config.io.input_filename,
+                config.preprocess.mark_points.dsm_dimension,
+                config.preprocess.mark_points.dtm_dimension,
+                config.preprocess.mark_points.keep_temporary_dims,
+                skip_buffer=not (bool(config.buffer.size)),
+                buffer_width=config.buffer.size,
+                spatial_ref=config.io.spatial_reference,
+                tile_width=config.tile_geometry.tile_width,
+                tile_coord_scale=config.tile_geometry.tile_coord_scale,
+                reset_tags=config.preprocess.mark_points.reset_tags,
+            )
+        else:
+            shutil.copy2(mark_points_input_path, Path(config.io.preprocessed_las_dir) / config.io.input_filename)
 
 
 if __name__ == "__main__":

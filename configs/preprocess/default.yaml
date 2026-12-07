@@ -7,6 +7,7 @@ constraint_lines:
   virtual_points_classes: 66
 
 mark_points:
+  apply: true
   # Dimension names for the output DSM/DTM markers
   dsm_dimension: dsm_marker
   dtm_dimension: dtm_marker
