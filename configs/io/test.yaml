@@ -7,10 +7,11 @@ forced_intermediate_ext: null
 spatial_reference: EPSG:2154
 buffer_size: 10
 
-output_dir: ./test/tmp/hydra_ip
-
 constraint_lines_geometry: null
-preprocessed_las_dir: /path/to/output/folder
+
+# outputs
+output_dir: ./test/tmp/hydra_ip
+preprocessed_las_dir: null  # Full path to output las
 
 # To be used only when using dhm_one_tile directly (standalone mode) to run
 # DHM from any input DTM and DSM

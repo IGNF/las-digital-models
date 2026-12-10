@@ -37,6 +37,7 @@ def run_ip_on_tile(
     """Run interpolation on single tile with geometry masking in case a mask is provided"""
 
     input_path = os.path.join(input_dir, input_filename)
+    os.makedirs(output_dir, exist_ok=True)
     output_path = os.path.join(output_dir, output_filename)
     output_stem, _ = os.path.splitext(output_filename)
 

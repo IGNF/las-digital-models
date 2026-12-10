@@ -11,7 +11,7 @@ from las_digital_models.tasks import (
 )
 
 
-def preprocess_mnx(input_las, output_las, config: DictConfig, skip_buffer=False):
+def preprocess_mnx(input_las: Path, output_las: Path, config: DictConfig, skip_buffer: bool = False):
     """Launch preprocessing before calculating MNX
     Used parameters from config folder:
         io.input_dir / io.input_filename (str): Path to the input LIDAR `.las/.laz` file.
@@ -38,12 +38,11 @@ def preprocess_mnx(input_las, output_las, config: DictConfig, skip_buffer=False)
     """
 
     # If no GeoJSON input is provided, we cannot add or mark points
-    with tempfile.NamedTemporaryFile(
-        prefix=Path(input_las).stem, suffix="_intermediate.laz", dir=".", delete_on_close=False
-    ) as tmp_las:
+    with tempfile.TemporaryDirectory(prefix="tmp_digital_models", dir=".") as tmpdir:
+        temporary_dir = Path(tmpdir)
+        tmp_las = temporary_dir / Path(input_las).name
         if config.io.constraint_lines_geometry:
-            mark_points_input_path = tmp_las.name
-
+            mark_points_input_path = tmp_las
             add_points_from_geometry_to_las(
                 config.io.constraint_lines_geometry,
                 input_las,
@@ -80,6 +79,7 @@ def preprocess_mnx(input_las, output_las, config: DictConfig, skip_buffer=False)
 def main(config: DictConfig):
     input_las = Path(config.io.input_dir) / config.io.input_filename
     output_las = Path(config.io.preprocessed_las_dir) / config.io.input_filename
+    output_las.parent.mkdir(exist_ok=True, parents=True)
     preprocess_mnx(input_las, output_las, config)
 
 

@@ -55,7 +55,7 @@ def run_digital_models_for_tile(
         preprocessed_las_dir = (
             Path(config.io.preprocessed_las_dir) if config.io.preprocessed_las_dir else temporary_dir / "las"
         )
-        preprocessed_las_dir.mkdir(exist_ok=True)
+        preprocessed_las_dir.mkdir(parents=True, exist_ok=True)
 
         dtm_output_dir, dsm_output_dir = prepare_interpolation_output_dirs(config, output_dir, temporary_dir)
         compute_digital_models_with_potential_buffer(
