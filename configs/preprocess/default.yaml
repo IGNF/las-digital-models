@@ -1,3 +1,5 @@
+apply: false
+
 constraint_lines:
   # spacing between generated points in meters (if geojson contains lines) (default. 25 cm)
   spacing: 0.25

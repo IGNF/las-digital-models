@@ -27,7 +27,7 @@ def preprocess_mnx(input_las, output_las, config: DictConfig, skip_buffer=False)
         preprocess.output_dsm (str): output dsm tiff file
         preprocess.output_dtm (str): output dtm tiff file
         preprocess.mark_points.keep_temporary_dims (bool): If set, do not delete temporary dimensions
-        buffer.size (float): width of the border to add to the tile (in meters)
+        io.buffer_size (float): width of the border to add to the tile (in meters)
         io.spatial_reference (str): CRS's value of the data in 'EPSG:XXXX' format
         preprocess.constraint_lines.virtual_points_classes (int):  The classification value to assign
             to those virtual points (default: 66).
@@ -66,7 +66,7 @@ def preprocess_mnx(input_las, output_las, config: DictConfig, skip_buffer=False)
                 config.preprocess.mark_points.dtm_dimension,
                 config.preprocess.mark_points.keep_temporary_dims,
                 skip_buffer=skip_buffer,
-                buffer_width=config.buffer.size,
+                buffer_width=config.io.buffer_size,
                 spatial_ref=config.io.spatial_reference,
                 tile_width=config.tile_geometry.tile_width,
                 tile_coord_scale=config.tile_geometry.tile_coord_scale,

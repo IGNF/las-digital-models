@@ -5,6 +5,7 @@ no_data_mask_shapefile: null
 forced_intermediate_ext: null
 
 spatial_reference: EPSG:2154
+buffer_size: 10
 
 output_dir: ./test/tmp/hydra_ip
 

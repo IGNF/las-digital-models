@@ -11,9 +11,10 @@ constraint_lines_geometry: null
 
 # Spatial reference to use to override the one from input las.
 spatial_reference: EPSG:2154
+buffer_size: 100  # buffer size in meters
 
 output_dir: /path/to/output/folder  # Directory folder for saving the outputs
-preprocessed_las_dir: /path/to/output/folder
+preprocessed_las_dir: /path/to/output/preprocessed_las/folder
 
 # To be used only when using dhm_one_tile directly (standalone mode) to run
 # DHM from any input DTM and DSM

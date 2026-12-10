@@ -10,7 +10,6 @@ tasks:
 
 defaults:
   - _self_  # for hydra legacy reasons
-  - buffer: test.yaml
   - interpolation: test.yaml
   - dhm: test.yaml
   - io: test.yaml

@@ -14,7 +14,6 @@ tasks:
 # specify here default training configuration
 defaults:
   - _self_  # for hydra legacy reasons
-  - buffer: default.yaml
   - preprocess: default.yaml
   - interpolation: default.yaml
   - dhm: default.yaml

@@ -157,10 +157,23 @@ python -m las_digital_models.main \
   io.input_filename=INPUT_FILENAME \
   io.output_dir=OUTPUT_DIR \
   tile_geometry.pixel_size=${PIXEL_SIZE}
-  buffer.size=10
+  io.buffer_size=10
 ```
 Any of DTM, DSM or DHM computation can be deactivated using `tasks.dtm=false`, `tasks.dsm=false`
 or `tasks.dhm=false`.
+
+Set `preprocess.apply=true` to enable constraint-line and marker preprocessing and copy the input LAS
+unchanged. Use `preprocess.mark_points.apply=false` to disable only marker generation.
+
+> **Warning**: Preprocessing is disabled by default because its result depends on how the pipeline is run:
+>
+> * **One-step computation:** buffer a tile, then run preprocessing and digital-model generation on the same buffered LAS.
+> * **Two-step computation:** preprocess all buffered tiles first, then apply another buffer to each preprocessed tile before generating the digital models. Points in the second buffer are computed from the neighbor tile's point of view, rather than the main tile's point of view.
+>
+> These workflows can produce different results, especially in areas with missing points. In such areas, the difference may lead to extrapolation in the digital models.
+>
+> Examples of the differing results are available in `test/data/main_output/expected_merged_steps` and `test/data/main_output/expected_separate_steps`.
+
 
 Any other parameter in the `./configs` tree can be overriden in the command (see the doc of
 [hydra](https://hydra.cc/) for more details on usage)

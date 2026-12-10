@@ -43,7 +43,7 @@ def test_main_intermediate_files(tmp_path, base_data_path, test_tile):
                 f"io.output_dir={output_dir}",
                 f"tile_geometry.tile_coord_scale={test_tile.tile_coord_scale}",
                 f"tile_geometry.tile_width={test_tile.tile_width}",
-                f"buffer.size={buffer_size}",
+                f"io.buffer_size={buffer_size}",
                 f"io.preprocessed_las_dir={output_las_dir}",
                 "preprocess.mark_points.reset_tags=true",
             ],
@@ -95,7 +95,7 @@ def test_main_without_intermediate_files(tmp_path, base_data_path, test_tile):
                 f"io.output_dir={output_dir}",
                 f"tile_geometry.tile_coord_scale={test_tile.tile_coord_scale}",
                 f"tile_geometry.tile_width={test_tile.tile_width}",
-                f"buffer.size={buffer_size}",
+                f"io.buffer_size={buffer_size}",
                 "tasks.dtm=false",
                 "tasks.dsm=false",
                 "tasks.dhm=true",
@@ -132,8 +132,7 @@ def test_main_expected_output_wo_preprocessing(tmp_path, base_data_path, test_ti
                     "tile_geometry.pixel_size=0.5",
                     "io.preprocessed_las_dir=''",
                     # disable preprocessing
-                    "io.constraint_lines_geometry=''",
-                    "preprocess.mark_points.apply=false",
+                    "preprocess.apply=false",
                 ],
             )
             main_las_digital_models(cfg)
@@ -164,10 +163,10 @@ def test_main_expected_output_full(tmp_path, base_data_path, test_tile):
                     "tasks.dhm=true",
                     "tile_geometry.pixel_size=0.5",
                     f"io.preprocessed_las_dir={output_dir / 'las'}",
-                    "buffer.size=25",
+                    "io.buffer_size=25",
                     # enable preprocessing
                     "io.constraint_lines_geometry=''",
-                    "preprocess.mark_points.apply=true",
+                    "preprocess.apply=true",
                 ],
             )
             main_las_digital_models(cfg)
@@ -203,7 +202,7 @@ def test_main_is_same_with_and_without_preprocessing(tmp_path, test_tile):
                     f"io.preprocessed_las_dir={output_preprocessing}",
                     f"tile_geometry.tile_coord_scale={test_tile.tile_coord_scale}",
                     f"tile_geometry.tile_width={test_tile.tile_width}",
-                    "buffer.size=25",
+                    "io.buffer_size=25",
                     "preprocess.constraint_lines.altitude_column=''",
                     f"preprocess.constraint_lines.spacing={0}",
                     "preprocess.mark_points.dtm_dimension=dtm_marker",
@@ -226,9 +225,8 @@ def test_main_is_same_with_and_without_preprocessing(tmp_path, test_tile):
                 "tile_geometry.pixel_size=0.5",
                 "io.preprocessed_las_dir=''",
                 # disable preprocessing
-                "io.constraint_lines_geometry=''",
-                "preprocess.mark_points.apply=false",
-                "buffer.size=25",
+                "preprocess.apply=false",
+                "io.buffer_size=25",
             ],
         )
         main_las_digital_models(cfg)
@@ -248,7 +246,8 @@ def test_main_is_same_with_and_without_preprocessing(tmp_path, test_tile):
                 "tasks.dhm=true",
                 "tile_geometry.pixel_size=0.5",
                 "io.preprocessed_las_dir=''",
-                "buffer.size=25",
+                "io.buffer_size=25",
+                "preprocess.apply=true",
             ],
         )
         main_las_digital_models(cfg)
