@@ -157,10 +157,51 @@ python -m las_digital_models.main \
   io.input_filename=INPUT_FILENAME \
   io.output_dir=OUTPUT_DIR \
   tile_geometry.pixel_size=${PIXEL_SIZE}
-  buffer.size=10
+  io.buffer_size=10
 ```
 Any of DTM, DSM or DHM computation can be deactivated using `tasks.dtm=false`, `tasks.dsm=false`
 or `tasks.dhm=false`.
+
+Set `preprocess.apply=true` to enable constraint-line and marker preprocessing and copy the input LAS
+unchanged. Use `preprocess.mark_points.apply=false` to disable only marker generation.
+
+> **Warning**: Preprocessing is disabled by default because its result depends on how the pipeline is run:
+>
+> * **One-step computation:** create a buffered LAS, then run preprocessing and digital-model generation on that file.
+> * **Two-step computation:** preprocess all buffered tiles first, then generate the digital models with a buffer on the preprocessed tiles. The points in the buffer area are then computed from the point of view of the neighbor and not the main tile.
+>
+> These workflows can produce different results, especially in areas with missing points. In such areas, the difference may lead to extrapolation in the digital models.
+>
+> Examples of the differing results are available in `test/data/main_output/expected_merged_steps` and `test/data/main_output/expected_separate_steps`.
+
+
+Any other parameter in the `./configs` tree can be overriden in the command (see the doc of
+[hydra](https://hydra.cc/) for more details on usage)
+
+### Preprocessing
+
+The preprocessing step can also be run on its own on a single file (two-step computation) with
+`las_digital_models.preprocess_las_for_dxm`. It performs two operations:
+* optionally add virtual points along constraint lines: if `io.constraint_lines_geometry` is set to a
+GeoJSON file containing 3D geometries, points are generated along these geometries (with
+`preprocess.constraint_lines.spacing` as the spacing between generated points, in meters) and added to
+the point cloud with classification `preprocess.constraint_lines.virtual_points_classes` (66 by default).
+The altitude is read from the `preprocess.constraint_lines.altitude_column` attribute of the input
+geometry (or from the geometry's Z coordinate if not set)
+* mark the points to use for DSM/DTM generation in new dimensions (named after
+`preprocess.mark_points.dsm_dimension` and `preprocess.mark_points.dtm_dimension`), unless
+`preprocess.mark_points.apply=false`. When run standalone, this step also adds a buffer of
+`io.buffer_size` meters around the tile (from neighbor tiles in `io.input_dir`)
+
+```bash
+python -m las_digital_models.preprocess_las_for_dxm \
+  io.input_dir=INPUT_DIR \
+  io.input_filename=INPUT_FILENAME \
+  io.preprocessed_las_dir=OUTPUT_DIR \
+  io.constraint_lines_geometry=CONSTRAINT_LINES_GEOJSON
+```
+
+The preprocessed LAS file is saved as `OUTPUT_DIR/INPUT_FILENAME`.
 
 Any other parameter in the `./configs` tree can be overriden in the command (see the doc of
 [hydra](https://hydra.cc/) for more details on usage)

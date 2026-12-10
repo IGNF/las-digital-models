@@ -1,0 +1,19 @@
+apply: false
+
+constraint_lines:
+  # spacing between generated points in meters (if geojson contains lines) (default. 25 cm)
+  spacing: 0.25
+  # altitude column name from input geometry (use point.z if altitude_column is not set)
+  altitude_column: null
+  # classification value to assign to the added virtual points
+  virtual_points_classes: 66
+
+mark_points:
+  apply: true
+  # Dimension names for the output DSM/DTM markers
+  dsm_dimension: dsm_marker
+  dtm_dimension: dtm_marker
+  # If true, do not delete temporary dimensions
+  keep_temporary_dims: false
+  # reset tags at the beginning of the process
+  reset_tags: false

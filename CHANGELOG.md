@@ -1,4 +1,12 @@
 # dev
+- add LAS preprocessing for digital-model generation:
+  - add virtual constraint-line points from GeoJSON geometries
+  - mark points for DSM and DTM interpolation using dedicated LAS dimensions
+  - run preprocessing alone with `las_digital_models.preprocess_las_for_dxm`
+- add `preprocess.apply` to enable preprocessing from the whole pipeline; preprocessing is disabled by default
+- update the minimum PDAL dependency to 2.10
+- expand test fixtures and add preprocessing and end-to-end regression coverage
+- refactor test setup and pipeline implementation
 
 # v3.0.1
 - lib: use latest ign-pdal-tools (v1.15.8): las buffer: handle different prefix to handle millesime.

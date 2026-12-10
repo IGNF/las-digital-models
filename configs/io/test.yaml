@@ -5,8 +5,13 @@ no_data_mask_shapefile: null
 forced_intermediate_ext: null
 
 spatial_reference: EPSG:2154
+buffer_size: 10
 
+constraint_lines_geometry: null
+
+# outputs
 output_dir: ./test/tmp/hydra_ip
+preprocessed_las_dir: null  # Full path to output las
 
 # To be used only when using dhm_one_tile directly (standalone mode) to run
 # DHM from any input DTM and DSM

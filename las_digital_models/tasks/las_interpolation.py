@@ -26,9 +26,8 @@ def interpolate(
     It uses TIN interpolation.
 
     Steps are:
-    - filter the points to use in the interplation (using one dimension name and a list of values)
-    (eg. Classification=2(ground) for a digital terrain model)
-    - triangulate the point cloud using Delaunay
+    - triangulate selected points using Delaunay (using one dimension name and a list of values,
+    eg. Classification=2(ground) for a digital terrain model)
     - interpolate the height values at the center of the pixels using Faceraster
     - write the result in a raster file.
 
@@ -49,11 +48,12 @@ def interpolate(
 
     # Read with pdal
     pipeline = pdal.Reader.las(filename=input_file, override_srs=spatial_ref, nosrs=True)
-    if filter_dimension and filter_values:
-        pipeline |= pdal.Filter.range(limits=",".join(f"{filter_dimension}[{v}:{v}]" for v in filter_values))
-
     # Add interpolation method to the pdal pipeline
-    pipeline |= pdal.Filter.delaunay()
+    if filter_dimension and filter_values:
+        where = " || ".join(f"{filter_dimension} == {value}" for value in filter_values)
+        pipeline |= pdal.Filter.delaunay(where=where)
+    else:
+        pipeline |= pdal.Filter.delaunay()
 
     pipeline |= pdal.Filter.faceraster(
         resolution=str(pixel_size),
