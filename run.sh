@@ -56,5 +56,7 @@ parallel --jobs ${PARALLEL_JOBS} \
         io.output_dir=${OUTPUT} \
         tile_geometry.pixel_size=${PIXEL_SIZE} \
         io.no_data_mask_shapefile=${SHAPEFILE} \
+        io.preprocessed_las_dir="" \
+        preprocess.mark_points.apply=false \
         ::: "${FILENAMES[@]}"
 

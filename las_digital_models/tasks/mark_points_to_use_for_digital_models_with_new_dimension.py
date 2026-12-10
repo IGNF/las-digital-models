@@ -407,7 +407,7 @@ def main(
     tile_coord_scale=1000,
     reset_tags=False,
 ):
-    if skip_buffer:
+    if skip_buffer or buffer_width == 0:
         mark_points_to_use_for_digital_models_with_new_dimension(
             input_las,
             output_las,

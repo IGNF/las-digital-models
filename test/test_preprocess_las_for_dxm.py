@@ -102,7 +102,7 @@ def test_preprocess_mnx(ini_las, ini_geojson, spacing, altitude_column, skip_buf
                     f"preprocess.mark_points.dsm_dimension={dsm_dimension}",
                 ],
             )
-            preprocess_mnx(cfg)
+            preprocess_mnx(Path(ini_las), Path(las_output_dir) / input_filename, cfg)
             las_output_path = Path(las_output_dir) / input_filename
 
         metadata_output = las_info_metadata(las_output_path)
@@ -152,6 +152,7 @@ def test_preprocess_mnx(ini_las, ini_geojson, spacing, altitude_column, skip_buf
 def test_preprocess_mnx_fail(ini_las, ini_geojson, skip_buffer, error_type):
     dsm_dimension = "dsm_marker"
     dtm_dimension = "dtm_marker"
+    input_filename = Path(ini_las).name
 
     with pytest.raises(error_type):
         with tempfile.TemporaryDirectory(suffix="_preprocessed_output.laz") as las_output_dir:
@@ -172,7 +173,7 @@ def test_preprocess_mnx_fail(ini_las, ini_geojson, skip_buffer, error_type):
                         f"preprocess.mark_points.dsm_dimension={dsm_dimension}",
                     ],
                 )
-                preprocess_mnx(cfg)
+                preprocess_mnx(Path(ini_las), Path(las_output_dir) / input_filename, cfg)
 
 
 def test_preprocess_mnx_no_marking(test_tile):
@@ -203,8 +204,8 @@ def test_preprocess_mnx_no_marking(test_tile):
                     "preprocess.mark_points.apply=false",
                 ],
             )
-            preprocess_mnx(cfg)
             las_output_path = Path(las_output_dir) / test_tile.input_filename
+            preprocess_mnx(test_tile.input_path, las_output_path, cfg)
 
         metadata_output = las_info_metadata(las_output_path)
         output_dimensions = metadata_output["dimensions"]

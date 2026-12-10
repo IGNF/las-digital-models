@@ -7,7 +7,7 @@ import pytest
 from hydra import compose, initialize
 
 from las_digital_models.main import main_las_digital_models
-from las_digital_models.preprocess_las_for_dxm import preprocess_mnx
+from las_digital_models.preprocess_las_for_dxm import main as main_preprocess_mnx
 
 
 @pytest.fixture(scope="module")
@@ -45,6 +45,7 @@ def test_main_intermediate_files(tmp_path, base_data_path, test_tile):
                 f"tile_geometry.tile_width={test_tile.tile_width}",
                 f"buffer.size={buffer_size}",
                 f"io.preprocessed_las_dir={output_las_dir}",
+                "preprocess.mark_points.reset_tags=true",
             ],
         )
         main_las_digital_models(cfg)
@@ -110,37 +111,78 @@ def test_main_without_intermediate_files(tmp_path, base_data_path, test_tile):
     assert os.path.exists(output_dhm_dir / test_tile.output_filename)
 
 
-def test_main_expected_output(tmp_path, base_data_path, test_tile):
-    output_dir = tmp_path / "main_expected_output"
+def test_main_expected_output_wo_preprocessing(tmp_path, base_data_path, test_tile):
+    output_dir = tmp_path / "main_expected_output_wo_preprocessing"
     input_dir = base_data_path / "main_output" / "preprocessed"
-    tilename = test_tile.tilename + "_default"
-    input_filename = tilename + ".laz"
-    with initialize(version_base="1.2", config_path="../configs"):
-        # config is relative to a module
-        cfg = compose(
-            config_name="config",
-            overrides=[
-                f"io.input_filename={input_filename}",
-                f"io.input_dir={input_dir}",
-                f"io.output_dir={output_dir}",
-                f"tile_geometry.tile_coord_scale={test_tile.tile_coord_scale}",
-                f"tile_geometry.tile_width={test_tile.tile_width}",
-                "tasks.dtm=true",
-                "tasks.dsm=true",
-                "tasks.dhm=true",
-                "tile_geometry.pixel_size=0.5",
-                "io.preprocessed_las_dir=''",
-            ],
-        )
-        main_las_digital_models(cfg)
+    for input_filename in [test_tile.input_filename] + test_tile.neighbors:
+        tilename = os.path.splitext(input_filename)[0] + "_default"
+        with initialize(version_base="1.2", config_path="../configs"):
+            # config is relative to a module
+            cfg = compose(
+                config_name="config",
+                overrides=[
+                    f"io.input_filename={tilename}.laz",
+                    f"io.input_dir={input_dir}",
+                    f"io.output_dir={output_dir}",
+                    f"tile_geometry.tile_coord_scale={test_tile.tile_coord_scale}",
+                    f"tile_geometry.tile_width={test_tile.tile_width}",
+                    "tasks.dtm=true",
+                    "tasks.dsm=true",
+                    "tasks.dhm=true",
+                    "tile_geometry.pixel_size=0.5",
+                    "io.preprocessed_las_dir=''",
+                    # disable preprocessing
+                    "io.constraint_lines_geometry=''",
+                    "preprocess.mark_points.apply=false",
+                ],
+            )
+            main_las_digital_models(cfg)
+            for out_type in ["DTM", "DSM", "DHM"]:
+                assert ru.tif_values_all_close(
+                    output_dir / out_type / (tilename + "_50CM.tif"),
+                    base_data_path / "main_output" / "expected_separate_steps" / out_type / (tilename + "_50CM.tif"),
+                )
+
+
+def test_main_expected_output_full(tmp_path, base_data_path, test_tile):
+    output_dir = tmp_path / "main_expected_output_full"
+
+    for input_filename in [test_tile.input_filename] + test_tile.neighbors:
+        tilename = os.path.splitext(input_filename)[0]
+        with initialize(version_base="1.2", config_path="../configs"):
+            # config is relative to a module
+            cfg = compose(
+                config_name="config",
+                overrides=[
+                    f"io.input_filename={input_filename}",
+                    f"io.input_dir={test_tile.input_dir}",
+                    f"io.output_dir={output_dir}",
+                    f"tile_geometry.tile_coord_scale={test_tile.tile_coord_scale}",
+                    f"tile_geometry.tile_width={test_tile.tile_width}",
+                    "tasks.dtm=true",
+                    "tasks.dsm=true",
+                    "tasks.dhm=true",
+                    "tile_geometry.pixel_size=0.5",
+                    f"io.preprocessed_las_dir={output_dir / 'las'}",
+                    "buffer.size=25",
+                    # enable preprocessing
+                    "io.constraint_lines_geometry=''",
+                    "preprocess.mark_points.apply=true",
+                ],
+            )
+            main_las_digital_models(cfg)
         for out_type in ["DTM", "DSM", "DHM"]:
             assert ru.tif_values_all_close(
                 output_dir / out_type / (tilename + "_50CM.tif"),
-                base_data_path / "main_output" / out_type / (tilename + "_50CM.tif"),
+                base_data_path / "main_output" / "expected_merged_steps" / out_type / (tilename + "_50CM.tif"),
             )
 
 
-def test_main_is_same_with_and_without_preprocessing(tmp_path, base_data_path, test_tile):
+@pytest.mark.xfail(
+    reason="Both method don't return the same result due to different points selection "
+    "if using the points selected in the buffered las or the points selected in the neighbor tile"
+)
+def test_main_is_same_with_and_without_preprocessing(tmp_path, test_tile):
     output_dir = tmp_path / "main_is_same_with_and_without_preprocessing"
     output_separate = output_dir / "separate"
     output_preprocessing = output_separate / "preprocessing"
@@ -168,7 +210,7 @@ def test_main_is_same_with_and_without_preprocessing(tmp_path, base_data_path, t
                     "preprocess.mark_points.dsm_dimension=dsm_marker",
                 ],
             )
-            preprocess_mnx(cfg)
+            main_preprocess_mnx(cfg)
 
         cfg = compose(
             config_name="config",
@@ -183,20 +225,21 @@ def test_main_is_same_with_and_without_preprocessing(tmp_path, base_data_path, t
                 "tasks.dhm=true",
                 "tile_geometry.pixel_size=0.5",
                 "io.preprocessed_las_dir=''",
+                # disable preprocessing
+                "io.constraint_lines_geometry=''",
+                "preprocess.mark_points.apply=false",
+                "buffer.size=25",
             ],
         )
         main_las_digital_models(cfg)
 
     # Second run preprocessing and interpolation combined
     with initialize(version_base="1.2", config_path="../configs"):
-        input_dir = base_data_path / "main_output" / "preprocessed"
-        tilename = test_tile.tilename + "_default"
-        input_filename = tilename + ".laz"
         cfg = compose(
             config_name="config",
             overrides=[
-                f"io.input_filename={input_filename}",
-                f"io.input_dir={input_dir}",
+                f"io.input_filename={test_tile.input_filename}",
+                f"io.input_dir={test_tile.input_dir}",
                 f"io.output_dir={output_merged}",
                 f"tile_geometry.tile_coord_scale={test_tile.tile_coord_scale}",
                 f"tile_geometry.tile_width={test_tile.tile_width}",
@@ -205,6 +248,7 @@ def test_main_is_same_with_and_without_preprocessing(tmp_path, base_data_path, t
                 "tasks.dhm=true",
                 "tile_geometry.pixel_size=0.5",
                 "io.preprocessed_las_dir=''",
+                "buffer.size=25",
             ],
         )
         main_las_digital_models(cfg)
@@ -212,7 +256,5 @@ def test_main_is_same_with_and_without_preprocessing(tmp_path, base_data_path, t
     for out_type in ["DTM", "DSM", "DHM"]:
         assert ru.tif_values_all_close(
             output_separate / out_type / (test_tile.tilename + "_50CM.tif"),
-            output_merged / out_type / (test_tile.tilename + "_default_50CM.tif"),
+            output_merged / out_type / (test_tile.tilename + "_50CM.tif"),
         )
-
-    raise ValueError("Needs to replace input file with original input file")

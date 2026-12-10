@@ -11,8 +11,7 @@ from las_digital_models.tasks import (
 )
 
 
-@hydra.main(config_path="../configs/", config_name="config.yaml", version_base="1.2")
-def preprocess_mnx(config: DictConfig):
+def preprocess_mnx(input_las, output_las, config: DictConfig, skip_buffer=False):
     """Launch preprocessing before calculating MNX
     Used parameters from config folder:
         io.input_dir / io.input_filename (str): Path to the input LIDAR `.las/.laz` file.
@@ -39,7 +38,6 @@ def preprocess_mnx(config: DictConfig):
     """
 
     # If no GeoJSON input is provided, we cannot add or mark points
-    input_las = Path(config.io.input_dir) / config.io.input_filename
     with tempfile.NamedTemporaryFile(
         prefix=Path(input_las).stem, suffix="_intermediate.laz", dir=".", delete_on_close=False
     ) as tmp_las:
@@ -63,11 +61,11 @@ def preprocess_mnx(config: DictConfig):
         if config.preprocess.mark_points.apply:
             mark_points_to_use_for_digital_models_with_new_dimension.main(
                 mark_points_input_path,
-                Path(config.io.preprocessed_las_dir) / config.io.input_filename,
+                output_las,
                 config.preprocess.mark_points.dsm_dimension,
                 config.preprocess.mark_points.dtm_dimension,
                 config.preprocess.mark_points.keep_temporary_dims,
-                skip_buffer=not (bool(config.buffer.size)),
+                skip_buffer=skip_buffer,
                 buffer_width=config.buffer.size,
                 spatial_ref=config.io.spatial_reference,
                 tile_width=config.tile_geometry.tile_width,
@@ -75,8 +73,15 @@ def preprocess_mnx(config: DictConfig):
                 reset_tags=config.preprocess.mark_points.reset_tags,
             )
         else:
-            shutil.copy2(mark_points_input_path, Path(config.io.preprocessed_las_dir) / config.io.input_filename)
+            shutil.copy2(mark_points_input_path, output_las)
+
+
+@hydra.main(config_path="../configs/", config_name="config.yaml", version_base="1.2")
+def main(config: DictConfig):
+    input_las = Path(config.io.input_dir) / config.io.input_filename
+    output_las = Path(config.io.preprocessed_las_dir) / config.io.input_filename
+    preprocess_mnx(input_las, output_las, config)
 
 
 if __name__ == "__main__":
-    preprocess_mnx()
+    main()

@@ -2,7 +2,6 @@
 
 import logging as log
 import os
-import shutil
 import tempfile
 from pathlib import Path
 
@@ -13,6 +12,7 @@ from pdaltools.las_info import get_tile_origin_using_header_info
 
 from las_digital_models.dhm_one_tile import run_dhm_on_tile
 from las_digital_models.ip_one_tile import generate_output_filename, run_ip_on_tile
+from las_digital_models.preprocess_las_for_dxm import preprocess_mnx
 
 
 @hydra.main(config_path="../configs/", config_name="config.yaml", version_base="1.2")
@@ -61,7 +61,7 @@ def main_las_digital_models(config: DictConfig):
         preprocessed_las_dir = (
             Path(config.io.preprocessed_las_dir) if config.io.preprocessed_las_dir else temporary_dir / "las"
         )
-        preprocessed_las_dir.mkdir()
+        preprocessed_las_dir.mkdir(exist_ok=True)
 
         if config.tasks.dtm or config.tasks.dhm:
             dtm_output_dir = (
@@ -122,12 +122,15 @@ def compute_digital_models_with_potential_buffer(
 def compute_digital_models(
     input_las, output_las, config, dtm_output_dir, dsm_output_dir, output_filename, tile_origin
 ):
+    # Preprocess
+    preprocess_mnx(input_las, output_las, config, skip_buffer=True)
+
     # Compute DTM
     if dtm_output_dir:
         log.info("Create DTM")
         run_ip_on_tile(
-            input_dir=Path(input_las).parent,
-            input_filename=Path(input_las).name,
+            input_dir=Path(output_las).parent,
+            input_filename=Path(output_las).name,
             origin=tile_origin,
             output_dir=dtm_output_dir,
             output_filename=output_filename,
@@ -144,8 +147,8 @@ def compute_digital_models(
     if dsm_output_dir:
         log.info("Create DSM")
         run_ip_on_tile(
-            input_dir=Path(input_las).parent,
-            input_filename=Path(input_las).name,
+            input_dir=Path(output_las).parent,
+            input_filename=Path(output_las).name,
             origin=tile_origin,
             output_dir=dsm_output_dir,
             output_filename=output_filename,
@@ -157,8 +160,6 @@ def compute_digital_models(
             filter_dimension=config.interpolation.dsm.filter.dimension,
             filter_keep_values=config.interpolation.dsm.filter.keep_values,
         )
-
-        shutil.copy2(input_las, output_las)
 
 
 if __name__ == "__main__":
