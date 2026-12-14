@@ -1,6 +1,7 @@
 import argparse
 import shutil
 import tempfile
+from pathlib import Path
 
 import pdal
 from pdaltools.las_add_buffer import run_on_buffered_las
@@ -70,9 +71,7 @@ def parse_args(argv=None):
         default=1000,
         help="scale used in the filename to describe coordinates in meters (required when running with a buffer)",
     )
-    parser.add_argument(
-        "--reset_tags", type=bool, default=False, required=False, help="reset tags at the beginning of the process"
-    )
+    parser.add_argument("--reset_tags", action="store_true", help="reset tags at the beginning of the process")
 
     return parser.parse_args(argv)
 
@@ -377,7 +376,9 @@ def mark_points_to_use_for_digital_models_with_new_dimension(
     keep_temporary_dimensions=False,
     reset_tags=False,
 ):
-    with tempfile.NamedTemporaryFile(suffix="_with_temporary_dims.las", dir=".", delete_on_close=False) as tmp_las:
+    with tempfile.NamedTemporaryFile(
+        suffix=f"_with_temporary_dims.{Path(output_las).suffix}", dir=".", delete_on_close=False
+    ) as tmp_las:
         pipeline, temporary_dimensions = define_marking_pipeline(
             input_las, tmp_las.name, dsm_dimension, dtm_dimension, reset_tags
         )

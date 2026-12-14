@@ -91,14 +91,14 @@ def prepare_interpolation_output_dirs(
         dtm_output_dir = (
             output_dir / config.interpolation.dtm.output_subfolder if config.tasks.dtm else temporary_dir / "dtm"
         )
-        dtm_output_dir.mkdir(exist_ok=True)
+        dtm_output_dir.mkdir(parents=True, exist_ok=True)
 
     if config.tasks.dsm or config.tasks.dhm:
         log.info("Create DSM")
         dsm_output_dir = (
             output_dir / config.interpolation.dsm.output_subfolder if config.tasks.dsm else temporary_dir / "dsm"
         )
-        dsm_output_dir.mkdir(exist_ok=True)
+        dsm_output_dir.mkdir(parents=True, exist_ok=True)
 
     return dtm_output_dir, dsm_output_dir
 

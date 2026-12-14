@@ -1,5 +1,6 @@
 import shutil
 import tempfile
+import warnings
 from pathlib import Path
 
 import hydra
@@ -58,6 +59,20 @@ def preprocess_mnx(input_las: Path, output_las: Path, config: DictConfig, skip_b
             mark_points_input_path = input_las
 
         if config.preprocess.mark_points.apply:
+            if config.io.constraint_lines_geometry and (
+                config.preprocess.constraint_lines.virtual_points_classes != 66
+            ):
+                raise NotImplementedError(
+                    "Unhandled case: Virtual point added from geometry have class "
+                    + str(config.preprocess.constraint_lines.virtual_points_classes)
+                    + "(from config) != 66, but the point marking script only handles virtual points with class 66. "
+                    + "Ask the developer team if needed"
+                )
+            if config.io.constraint_lines_geometry and not skip_buffer:
+                warnings.warn(
+                    "Points marking is applied on a temporary file which is not the original file, "
+                    "neighors won't be seen during buffer computation"
+                )
             mark_points_to_use_for_digital_models_with_new_dimension.main(
                 mark_points_input_path,
                 output_las,
@@ -71,6 +86,7 @@ def preprocess_mnx(input_las: Path, output_las: Path, config: DictConfig, skip_b
                 tile_coord_scale=config.tile_geometry.tile_coord_scale,
                 reset_tags=config.preprocess.mark_points.reset_tags,
             )
+
         else:
             shutil.copy2(mark_points_input_path, output_las)
 

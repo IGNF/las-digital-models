@@ -161,7 +161,7 @@ def test_parse_args(default_input_las):
 def test_algo_mark_points_for_dm_with_reference(base_data_path, tmp_path, crop):
     ini_las = base_data_path / "mark_points" / "input" / crop
     output_dir = tmp_path / "test_algo_mark_points_for_dm_with_reference"
-    output_dir.mkdir(exist_ok=True)
+    output_dir.mkdir(parents=True, exist_ok=True)
     dsm_dimension = "dsm_marker"
     dtm_dimension = "dtm_marker"
     crop_name = crop.split(".")[0]
