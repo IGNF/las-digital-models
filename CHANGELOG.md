@@ -7,6 +7,7 @@
 - update the minimum PDAL dependency to 2.10
 - expand test fixtures and add preprocessing and end-to-end regression coverage
 - refactor test setup and pipeline implementation
+- remove default conda channels from environment
 
 # v3.0.1
 - lib: use latest ign-pdal-tools (v1.15.8): las buffer: handle different prefix to handle millesime.

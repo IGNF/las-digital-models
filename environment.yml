@@ -1,7 +1,7 @@
 name: las_digital_models
 channels:
   - conda-forge
-  - anaconda
+  - nodefaults
 dependencies:
   - python==3.12.*
   - pip
