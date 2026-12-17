@@ -1,4 +1,4 @@
-# dev
+# v3.1.0
 - add LAS preprocessing for digital-model generation:
   - add virtual constraint-line points from GeoJSON geometries
   - mark points for DSM and DTM interpolation using dedicated LAS dimensions

@@ -377,7 +377,7 @@ def mark_points_to_use_for_digital_models_with_new_dimension(
     reset_tags=False,
 ):
     with tempfile.NamedTemporaryFile(
-        suffix=f"_with_temporary_dims.{Path(output_las).suffix}", dir=".", delete_on_close=False
+        suffix=f"_with_temporary_dims{Path(output_las).suffix}", dir=".", delete_on_close=False
     ) as tmp_las:
         pipeline, temporary_dimensions = define_marking_pipeline(
             input_las, tmp_las.name, dsm_dimension, dtm_dimension, reset_tags
