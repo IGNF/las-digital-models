@@ -24,9 +24,13 @@ class TestTile:
     pixel_size = 0.5
     origin = [coord_x * tile_coord_scale, coord_y * tile_coord_scale]
     tilename = f"test_data_{coord_x}_{coord_y}_LA93_IGN69"
-
+    neighbors = [
+        f"test_data_{coord_x}_{coord_y}_LA93_IGN69.laz"
+        for coord_x, coord_y in [[77050, 627755], [77050, 627760], [77055, 627755], [77060, 627755], [77060, 627760]]
+    ]
+    input_dir = data_path
     input_filename = f"{tilename}.laz"
-    input_path = data_path / input_filename
+    input_path = input_dir / input_filename
     output_filename = f"{tilename}_50CM.tif"
 
     shapefile = data_path / "mask_shapefile" / "test_multipolygon_shapefile.shp"

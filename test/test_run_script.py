@@ -35,7 +35,7 @@ def test_run_script(tmp_path, base_data_path, expected_output_dirs):
 
         pytest.fail(f"Test for run.sh failed with message: {msg}", True)
 
-    # Check that all files are created (for all methods)
+    # Check that all files are created
 
     for input_file in os.listdir(base_data_path):
         if input_file.endswith(("las", "laz")):

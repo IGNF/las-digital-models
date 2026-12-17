@@ -1,7 +1,7 @@
 name: las_digital_models
 channels:
   - conda-forge
-  - anaconda
+  - nodefaults
 dependencies:
   - python==3.12.*
   - pip
@@ -11,7 +11,7 @@ dependencies:
   - numpy
   - fiona
   - pyproj
-  - pdal>=2.9.0
+  - pdal>=2.10
   - python-pdal>=3.4.0
   - geopandas
   - parallel
